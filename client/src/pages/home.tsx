@@ -113,16 +113,20 @@ export default function Home() {
       return;
     }
 
-    const totalCredits = validSubjects.reduce((sum, s) => sum + s.credits, 0);
-    const totalPoints = validSubjects.reduce((sum, s) => sum + (s.credits * s.gradePoint), 0);
-    const sgpa = totalPoints / totalCredits;
+    // Use more precise calculation to avoid floating point errors
+    const totalCredits = validSubjects.reduce((sum, s) => sum + Number(s.credits), 0);
+    const totalPoints = validSubjects.reduce((sum, s) => sum + (Number(s.credits) * Number(s.gradePoint)), 0);
+    
+    // Calculate SGPA with high precision then round properly
+    const sgpaExact = totalPoints / totalCredits;
+    const sgpaRounded = Math.round(sgpaExact * 100) / 100; // More accurate rounding
 
     const result: SGPAResult = {
-      sgpa: parseFloat(sgpa.toFixed(2)),
+      sgpa: sgpaRounded,
       totalCredits,
-      totalPoints,
-      gradeCategory: getGradeCategory(sgpa),
-      performanceMessage: getPerformanceMessage(sgpa),
+      totalPoints: Math.round(totalPoints * 100) / 100, // Round total points too
+      gradeCategory: getGradeCategory(sgpaRounded),
+      performanceMessage: getPerformanceMessage(sgpaRounded),
     };
 
     setSgpaResult(result);
@@ -177,14 +181,16 @@ export default function Home() {
       return;
     }
 
-    const totalSGPA = validSGPAs.reduce((sum, sgpa) => sum + sgpa, 0);
-    const cgpa = totalSGPA / validSGPAs.length;
+    // Use more precise calculation to avoid floating point errors
+    const totalSGPA = validSGPAs.reduce((sum, sgpa) => sum + Number(sgpa), 0);
+    const cgpaExact = totalSGPA / validSGPAs.length;
+    const cgpaRounded = Math.round(cgpaExact * 100) / 100; // More accurate rounding
 
     const result: CGPAResult = {
-      cgpa: parseFloat(cgpa.toFixed(2)),
+      cgpa: cgpaRounded,
       totalSemesters: validSGPAs.length,
-      averageSGPA: parseFloat(cgpa.toFixed(2)),
-      overallGrade: getOverallGrade(cgpa),
+      averageSGPA: cgpaRounded,
+      overallGrade: getOverallGrade(cgpaRounded),
     };
 
     setCgpaResult(result);
