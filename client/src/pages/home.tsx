@@ -200,9 +200,18 @@ export default function Home() {
   };
 
   const updateSubject = (index: number, field: 'credits' | 'gradePoint', value: number) => {
-    const updatedSubjects = [...subjects];
-    updatedSubjects[index][field] = value;
-    setSubjects(updatedSubjects);
+    setSubjects(prevSubjects => {
+      const updatedSubjects = prevSubjects.map((subject, i) => {
+        if (i === index) {
+          return {
+            ...subject,
+            [field]: value
+          };
+        }
+        return subject;
+      });
+      return updatedSubjects;
+    });
   };
 
   const calculateSGPA = () => {
@@ -505,8 +514,11 @@ export default function Home() {
                               min="0" 
                               max="10" 
                               placeholder="e.g., 4"
-                              value={subject.credits === 0 ? '' : subject.credits.toString()}
-                              onChange={(e) => updateSubject(index, 'credits', parseInt(e.target.value) || 0)}
+                              value={subject.credits === 0 ? '' : subject.credits}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                updateSubject(index, 'credits', value === '' ? 0 : parseInt(value, 10));
+                              }}
                               data-testid={`input-credits-${index}`}
                             />
                           </div>
@@ -520,8 +532,11 @@ export default function Home() {
                               max="10" 
                               step="1" 
                               placeholder="e.g., 8"
-                              value={subject.gradePoint === 0 ? '' : subject.gradePoint.toString()}
-                              onChange={(e) => updateSubject(index, 'gradePoint', parseInt(e.target.value) || 0)}
+                              value={subject.gradePoint === 0 ? '' : subject.gradePoint}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                updateSubject(index, 'gradePoint', value === '' ? 0 : parseInt(value, 10));
+                              }}
                               data-testid={`input-grade-point-${index}`}
                             />
                           </div>
