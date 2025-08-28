@@ -505,7 +505,7 @@ export default function Home() {
                               min="0" 
                               max="10" 
                               placeholder="e.g., 4"
-                              value={subject.credits || ''}
+                              value={subject.credits === 0 ? '' : subject.credits.toString()}
                               onChange={(e) => updateSubject(index, 'credits', parseInt(e.target.value) || 0)}
                               data-testid={`input-credits-${index}`}
                             />
@@ -520,7 +520,7 @@ export default function Home() {
                               max="10" 
                               step="1" 
                               placeholder="e.g., 8"
-                              value={subject.gradePoint || ''}
+                              value={subject.gradePoint === 0 ? '' : subject.gradePoint.toString()}
                               onChange={(e) => updateSubject(index, 'gradePoint', parseInt(e.target.value) || 0)}
                               data-testid={`input-grade-point-${index}`}
                             />
