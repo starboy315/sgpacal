@@ -18,7 +18,17 @@ import {
   Info,
   BookOpen,
   List,
-  Bookmark
+  Bookmark,
+  Star,
+  Award,
+  Target,
+  Zap,
+  Crown,
+  Gem,
+  Sparkles,
+  CheckCircle,
+  Circle,
+  Flame
 } from "lucide-react";
 
 interface Subject {
@@ -41,6 +51,15 @@ interface CGPAResult {
   overallGrade: string;
 }
 
+interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: any;
+  unlocked: boolean;
+  condition: (sgpa: number, subjects: Subject[]) => boolean;
+}
+
 export default function Home() {
   const [subjectCount, setSubjectCount] = useState<number>(0);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -50,7 +69,61 @@ export default function Home() {
   const [semesterSGPAs, setSemesterSGPAs] = useState<number[]>([]);
   const [showSemesters, setShowSemesters] = useState(false);
   const [cgpaResult, setCgpaResult] = useState<CGPAResult | null>(null);
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>([]);
   const { toast } = useToast();
+
+  // Define achievements
+  const achievementDefinitions: Achievement[] = [
+    {
+      id: "perfect_score",
+      title: "Perfect Scholar",
+      description: "Achieve SGPA of 10.0",
+      icon: Crown,
+      unlocked: false,
+      condition: (sgpa: number) => sgpa === 10.0
+    },
+    {
+      id: "excellence",
+      title: "Excellence Award",
+      description: "Achieve SGPA above 9.0",
+      icon: Trophy,
+      unlocked: false,
+      condition: (sgpa: number) => sgpa >= 9.0
+    },
+    {
+      id: "first_class",
+      title: "First Class Hero",
+      description: "Achieve SGPA above 8.0",
+      icon: Medal,
+      unlocked: false,
+      condition: (sgpa: number) => sgpa >= 8.0
+    },
+    {
+      id: "high_achiever",
+      title: "High Achiever",
+      description: "Score 10 in any subject",
+      icon: Star,
+      unlocked: false,
+      condition: (sgpa: number, subjects: Subject[]) => subjects.some(s => s.gradePoint === 10)
+    },
+    {
+      id: "consistent",
+      title: "Consistent Performer",
+      description: "Score 8+ in all subjects",
+      icon: Target,
+      unlocked: false,
+      condition: (sgpa: number, subjects: Subject[]) => subjects.length > 0 && subjects.every(s => s.gradePoint >= 8)
+    },
+    {
+      id: "heavy_load",
+      title: "Heavy Load Master",
+      description: "Complete 6+ subjects in one semester",
+      icon: Zap,
+      unlocked: false,
+      condition: (sgpa: number, subjects: Subject[]) => subjects.length >= 6
+    }
+  ];
 
   const getGradeCategory = (sgpa: number): string => {
     if (sgpa >= 9.0) return "Outstanding";
@@ -74,6 +147,37 @@ export default function Home() {
     if (cgpa >= 7.0) return "B";
     if (cgpa >= 6.0) return "C";
     return "D";
+  };
+
+  const checkAchievements = (sgpa: number, subjects: Subject[]) => {
+    const newUnlocked: string[] = [];
+    
+    achievementDefinitions.forEach(achievement => {
+      if (!unlockedAchievements.includes(achievement.id) && achievement.condition(sgpa, subjects)) {
+        newUnlocked.push(achievement.id);
+        toast({
+          title: "🏆 Achievement Unlocked!",
+          description: `${achievement.title}: ${achievement.description}`,
+          duration: 5000,
+        });
+      }
+    });
+
+    if (newUnlocked.length > 0) {
+      setUnlockedAchievements(prev => [...prev, ...newUnlocked]);
+    }
+  };
+
+  const getProgressPercentage = () => {
+    const completed = subjects.filter(s => s.credits > 0 && s.gradePoint > 0).length;
+    return subjects.length > 0 ? (completed / subjects.length) * 100 : 0;
+  };
+
+  const getStreakBonus = (sgpa: number): number => {
+    if (sgpa >= 9.0) return 3;
+    if (sgpa >= 8.0) return 2;
+    if (sgpa >= 7.0) return 1;
+    return 0;
   };
 
   const generateSubjects = () => {
@@ -130,10 +234,22 @@ export default function Home() {
     };
 
     setSgpaResult(result);
-    toast({
-      title: "SGPA Calculated",
-      description: `Your SGPA is ${result.sgpa}`,
-    });
+    
+    // Check for achievements
+    checkAchievements(sgpaRounded, validSubjects);
+    
+    const streakBonus = getStreakBonus(sgpaRounded);
+    if (streakBonus > 0) {
+      toast({
+        title: `🔥 ${streakBonus}x Streak Bonus!`,
+        description: `SGPA: ${result.sgpa} - Amazing performance!`,
+      });
+    } else {
+      toast({
+        title: "SGPA Calculated",
+        description: `Your SGPA is ${result.sgpa}`,
+      });
+    }
   };
 
   const resetCalculator = () => {
@@ -305,20 +421,79 @@ export default function Home() {
                       <List className="inline mr-2" />
                       Enter Subject Details
                     </h3>
-                    <div className="text-sm text-muted-foreground">
-                      {subjects.filter(s => s.credits > 0 && s.gradePoint > 0).length} / {subjects.length} completed
+                    <div className="flex items-center gap-3">
+                      <div className="text-sm text-muted-foreground">
+                        {subjects.filter(s => s.credits > 0 && s.gradePoint > 0).length} / {subjects.length} completed
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Flame className="h-4 w-4 text-orange-500" />
+                        <span className="text-sm font-medium text-orange-500">
+                          {Math.round(getProgressPercentage())}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="mb-6">
+                    <div className="w-full bg-muted/30 rounded-full h-3 overflow-hidden">
+                      <div 
+                        className="bg-gradient-to-r from-secondary to-accent h-3 rounded-full transition-all duration-500 ease-out"
+                        style={{ width: `${getProgressPercentage()}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                      <span>Start your journey</span>
+                      <span>Complete all subjects</span>
                     </div>
                   </div>
 
                   <div className="grid gap-4" data-testid="subjects-list">
-                    {subjects.map((subject, index) => (
-                      <div key={index} className="bg-muted/20 p-4 rounded-lg border border-border" data-testid={`subject-card-${index}`}>
+                    {subjects.map((subject, index) => {
+                      const isCompleted = subject.credits > 0 && subject.gradePoint > 0;
+                      const isExcellent = subject.gradePoint >= 9;
+                      const isGood = subject.gradePoint >= 7;
+                      
+                      return (
+                        <div key={index} className={`p-4 rounded-lg border transition-all duration-300 ${
+                          isCompleted 
+                            ? isExcellent 
+                              ? 'bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200 dark:from-yellow-900/20 dark:to-amber-900/20 dark:border-yellow-800' 
+                              : isGood 
+                                ? 'bg-gradient-to-r from-green-50 to-emerald-50 border-green-200 dark:from-green-900/20 dark:to-emerald-900/20 dark:border-green-800'
+                                : 'bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-200 dark:from-blue-900/20 dark:to-cyan-900/20 dark:border-blue-800'
+                            : 'bg-muted/20 border-border'
+                        }`} data-testid={`subject-card-${index}`}>
                         <div className="flex items-center justify-between mb-3">
-                          <h4 className="font-medium text-card-foreground">
+                          <h4 className="font-medium text-card-foreground flex items-center">
                             <BookOpen className="inline mr-2 h-4 w-4" />
                             Subject {index + 1}
+                            {isCompleted && (
+                              <div className="ml-2 flex items-center">
+                                {isExcellent && <Crown className="h-4 w-4 text-yellow-500 ml-1" />}
+                                {isGood && !isExcellent && <Star className="h-4 w-4 text-green-500 ml-1" />}
+                                <CheckCircle className="h-4 w-4 text-green-500 ml-1" />
+                              </div>
+                            )}
+                            {!isCompleted && <Circle className="h-4 w-4 text-muted-foreground ml-2" />}
                           </h4>
-                          <span className="text-xs bg-accent/20 text-accent px-2 py-1 rounded">Required</span>
+                          <div className="flex items-center gap-2">
+                            {isExcellent && (
+                              <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded dark:bg-yellow-900 dark:text-yellow-200">
+                                🏆 Excellence
+                              </span>
+                            )}
+                            {isGood && !isExcellent && (
+                              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded dark:bg-green-900 dark:text-green-200">
+                                ⭐ Good
+                              </span>
+                            )}
+                            <span className={`text-xs px-2 py-1 rounded ${
+                              isCompleted ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-accent/20 text-accent'
+                            }`}>
+                              {isCompleted ? 'Completed' : 'Required'}
+                            </span>
+                          </div>
                         </div>
                         <div className="grid md:grid-cols-2 gap-4">
                           <div>
@@ -343,16 +518,17 @@ export default function Home() {
                               type="number" 
                               min="0" 
                               max="10" 
-                              step="0.1" 
-                              placeholder="e.g., 8.5"
+                              step="1" 
+                              placeholder="e.g., 8"
                               value={subject.gradePoint || ''}
-                              onChange={(e) => updateSubject(index, 'gradePoint', parseFloat(e.target.value) || 0)}
+                              onChange={(e) => updateSubject(index, 'gradePoint', parseInt(e.target.value) || 0)}
                               data-testid={`input-grade-point-${index}`}
                             />
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   <div className="mt-6 flex gap-4">
@@ -565,6 +741,43 @@ export default function Home() {
               )}
             </CardContent>
           </Card>
+
+          {/* Achievements Section */}
+          {unlockedAchievements.length > 0 && (
+            <Card className="mt-8 card-shadow p-6 bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200 dark:from-yellow-900/20 dark:to-amber-900/20 dark:border-yellow-800" data-testid="achievements-section">
+              <CardContent className="p-0">
+                <div className="flex items-center mb-6">
+                  <div className="w-12 h-12 bg-yellow-500/20 rounded-full flex items-center justify-center mr-4">
+                    <Award className="text-yellow-600 text-xl" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-card-foreground">Achievements Unlocked</h3>
+                    <p className="text-muted-foreground text-sm">Your academic milestones</p>
+                  </div>
+                </div>
+                
+                <div className="grid gap-3">
+                  {achievementDefinitions
+                    .filter(achievement => unlockedAchievements.includes(achievement.id))
+                    .map(achievement => {
+                      const IconComponent = achievement.icon;
+                      return (
+                        <div key={achievement.id} className="flex items-center p-3 bg-yellow-100/50 rounded-lg border border-yellow-200 dark:bg-yellow-900/10 dark:border-yellow-800">
+                          <div className="w-10 h-10 bg-yellow-500/20 rounded-full flex items-center justify-center mr-3">
+                            <IconComponent className="h-5 w-5 text-yellow-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="font-medium text-card-foreground">{achievement.title}</h4>
+                            <p className="text-sm text-muted-foreground">{achievement.description}</p>
+                          </div>
+                          <div className="text-2xl">🏆</div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Info Section */}
           <Card className="mt-8 card-shadow p-6" data-testid="info-section">
