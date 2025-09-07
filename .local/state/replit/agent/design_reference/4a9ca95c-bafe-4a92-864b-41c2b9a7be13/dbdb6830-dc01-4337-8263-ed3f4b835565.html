@@ -1,0 +1,606 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGPA & CGPA Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)", 
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                },
+                fontFamily: {
+                    sans: ["Inter", "system-ui", "sans-serif"],
+                }
+            },
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(210 100% 97%);
+            --foreground: hsl(215 25% 27%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(215 25% 27%);
+            --popover: hsl(0 0% 100%);
+            --popover-foreground: hsl(215 25% 27%);
+            --primary: hsl(217 91% 60%);
+            --primary-foreground: hsl(0 0% 98%);
+            --secondary: hsl(158 64% 52%);
+            --secondary-foreground: hsl(0 0% 98%);
+            --muted: hsl(215 20% 65%);
+            --muted-foreground: hsl(215 25% 40%);
+            --accent: hsl(188 78% 41%);
+            --accent-foreground: hsl(0 0% 98%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(0 0% 98%);
+            --border: hsl(215 20% 82%);
+            --input: hsl(215 20% 82%);
+            --ring: hsl(217 91% 60%);
+            --radius: 0.75rem;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, hsl(217 100% 95%) 0%, hsl(158 100% 95%) 100%);
+            min-height: 100vh;
+        }
+
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .transition-all {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.6s ease-in-out;
+        }
+
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { 
+                opacity: 0; 
+                transform: translateY(20px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+
+        .input-focus:focus {
+            outline: none;
+            ring: 2px;
+            ring-color: var(--ring);
+            border-color: var(--ring);
+        }
+
+        .result-highlight {
+            background: linear-gradient(90deg, hsl(217 91% 95%) 0%, hsl(158 64% 95%) 100%);
+        }
+    </style>
+</head>
+
+<body class="gradient-bg font-sans">
+    <!-- @COMPONENT: Header -->
+    <header class="py-8 fade-in">
+        <div class="container mx-auto px-4 text-center">
+            <div class="flex items-center justify-center mb-4">
+                <i class="fas fa-graduation-cap text-primary text-4xl mr-3"></i>
+                <h1 class="text-4xl lg:text-5xl font-bold text-foreground">
+                    SGPA & CGPA Calculator
+                </h1>
+            </div>
+            <p class="text-muted-foreground text-lg max-w-2xl mx-auto">
+                Calculate your Semester Grade Point Average and Cumulative Grade Point Average with ease. 
+                Perfect for students tracking their academic performance.
+            </p>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <div class="container mx-auto px-4 pb-12">
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- @COMPONENT: MainCalculatorCard -->
+            <div class="bg-card rounded-lg card-shadow p-8 mb-8 slide-up">
+                <div class="flex items-center mb-6">
+                    <i class="fas fa-calculator text-primary text-2xl mr-3"></i>
+                    <h2 class="text-2xl font-semibold text-card-foreground">SGPA Calculator</h2>
+                </div>
+
+                <!-- @COMPONENT: SubjectCountForm -->
+                <div class="mb-8" id="subjectCountSection">
+                    <label class="block text-card-foreground font-medium mb-3">
+                        <i class="fas fa-book mr-2"></i>
+                        Number of Subjects
+                    </label>
+                    <div class="flex gap-4 items-end">
+                        <div class="flex-1">
+                            <input 
+                                type="number" 
+                                id="subjectCount" 
+                                min="1" 
+                                max="20" 
+                                placeholder="Enter number of subjects (1-20)"
+                                class="w-full px-4 py-3 border border-input rounded-md input-focus transition-all text-foreground bg-background"
+                                data-bind="subjectCount"
+                                data-mock="true"
+                            />
+                        </div>
+                        <button 
+                            id="generateSubjects"
+                            class="px-6 py-3 bg-primary text-primary-foreground rounded-md font-medium btn-hover transition-all"
+                            data-event="click:generateSubjectInputs"
+                            data-implementation="Generate dynamic subject input fields based on count"
+                        >
+                            <i class="fas fa-plus mr-2"></i>
+                            Generate
+                        </button>
+                    </div>
+                    <p class="text-muted-foreground text-sm mt-2">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Enter the number of subjects for this semester
+                    </p>
+                </div>
+                <!-- @END_COMPONENT: SubjectCountForm -->
+
+                <!-- @COMPONENT: SubjectsInputSection -->
+                <div class="hidden" id="subjectsSection">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-xl font-semibold text-card-foreground">
+                            <i class="fas fa-list-alt mr-2"></i>
+                            Enter Subject Details
+                        </h3>
+                        <div class="text-sm text-muted-foreground">
+                            <span data-bind="completedSubjects" data-mock="true">0</span> / 
+                            <span data-bind="totalSubjects" data-mock="true">0</span> completed
+                        </div>
+                    </div>
+
+                    <!-- @MAP: subjects.map((subject, index) => ( -->
+                    <div class="grid gap-4" id="subjectsList" data-implementation="Dynamic subject inputs will be generated here">
+                        <!-- Subject cards will be dynamically generated -->
+                        <div class="bg-muted/20 p-4 rounded-lg border border-border" data-mock="true">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="font-medium text-card-foreground">
+                                    <i class="fas fa-book-open mr-2"></i>
+                                    Subject 1
+                                </h4>
+                                <span class="text-xs bg-accent/20 text-accent px-2 py-1 rounded">Required</span>
+                            </div>
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-card-foreground mb-2">
+                                        Credits
+                                    </label>
+                                    <input 
+                                        type="number" 
+                                        min="0" 
+                                        max="10" 
+                                        placeholder="e.g., 4"
+                                        class="w-full px-3 py-2 border border-input rounded-md input-focus transition-all"
+                                        data-mock="true"
+                                    />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-card-foreground mb-2">
+                                        Grade Point (0-10)
+                                    </label>
+                                    <input 
+                                        type="number" 
+                                        min="0" 
+                                        max="10" 
+                                        step="0.1" 
+                                        placeholder="e.g., 8.5"
+                                        class="w-full px-3 py-2 border border-input rounded-md input-focus transition-all"
+                                        data-mock="true"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_MAP )) -->
+
+                    <div class="mt-6 flex gap-4">
+                        <button 
+                            id="calculateSGPA"
+                            class="flex-1 px-6 py-3 bg-secondary text-secondary-foreground rounded-md font-medium btn-hover transition-all"
+                            data-event="click:calculateSGPA"
+                            data-implementation="Calculate SGPA based on credits and grade points"
+                        >
+                            <i class="fas fa-calculator mr-2"></i>
+                            Calculate SGPA
+                        </button>
+                        <button 
+                            id="resetForm"
+                            class="px-6 py-3 border border-border text-muted-foreground rounded-md font-medium hover:bg-muted/50 transition-all"
+                            data-event="click:resetCalculator"
+                            data-implementation="Reset all form inputs"
+                        >
+                            <i class="fas fa-refresh mr-2"></i>
+                            Reset
+                        </button>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: SubjectsInputSection -->
+            </div>
+            <!-- @END_COMPONENT: MainCalculatorCard -->
+
+            <!-- @COMPONENT: ResultsSection -->
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+                <!-- SGPA Result Card -->
+                <div class="bg-card rounded-lg card-shadow p-6 result-highlight hidden" id="sgpaResult">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-secondary/20 rounded-full flex items-center justify-center mr-4">
+                            <i class="fas fa-trophy text-secondary text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-card-foreground">SGPA Result</h3>
+                            <p class="text-muted-foreground text-sm">This Semester</p>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-4xl font-bold text-secondary mb-2" data-bind="calculatedSGPA" data-mock="true">
+                            8.25
+                        </div>
+                        <p class="text-muted-foreground text-sm">
+                            Total Credits: <span data-bind="totalCredits" data-mock="true">20</span> | 
+                            Total Points: <span data-bind="totalPoints" data-mock="true">165</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Performance Indicator -->
+                <div class="bg-card rounded-lg card-shadow p-6 hidden" id="performanceIndicator">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center mr-4">
+                            <i class="fas fa-chart-line text-accent text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-card-foreground">Performance</h3>
+                            <p class="text-muted-foreground text-sm">Grade Analysis</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-card-foreground">Grade:</span>
+                            <span class="font-semibold text-secondary" data-bind="gradeCategory" data-mock="true">First Class</span>
+                        </div>
+                        <div class="w-full bg-muted/30 rounded-full h-2">
+                            <div class="bg-secondary h-2 rounded-full transition-all duration-1000" style="width: 82%" data-implementation="Width should be calculated based on SGPA percentage"></div>
+                        </div>
+                        <p class="text-muted-foreground text-xs">
+                            <span data-bind="performanceMessage" data-mock="true">Excellent performance! Keep it up.</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: ResultsSection -->
+
+            <!-- @COMPONENT: CGPACalculatorSection -->
+            <div class="bg-card rounded-lg card-shadow p-8">
+                <div class="flex items-center mb-6">
+                    <i class="fas fa-chart-bar text-accent text-2xl mr-3"></i>
+                    <div>
+                        <h2 class="text-2xl font-semibold text-card-foreground">CGPA Calculator</h2>
+                        <p class="text-muted-foreground text-sm">Calculate cumulative GPA across multiple semesters</p>
+                    </div>
+                </div>
+
+                <!-- @COMPONENT: SemesterCountInput -->
+                <div class="mb-6">
+                    <label class="block text-card-foreground font-medium mb-3">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        Number of Semesters
+                    </label>
+                    <div class="flex gap-4 items-end">
+                        <div class="flex-1">
+                            <input 
+                                type="number" 
+                                id="semesterCount" 
+                                min="1" 
+                                max="12" 
+                                placeholder="Enter number of completed semesters"
+                                class="w-full px-4 py-3 border border-input rounded-md input-focus transition-all"
+                                data-bind="semesterCount"
+                                data-mock="true"
+                            />
+                        </div>
+                        <button 
+                            id="generateSemesters"
+                            class="px-6 py-3 bg-accent text-accent-foreground rounded-md font-medium btn-hover transition-all"
+                            data-event="click:generateSemesterInputs"
+                            data-implementation="Generate semester SGPA input fields"
+                        >
+                            <i class="fas fa-plus mr-2"></i>
+                            Add Semesters
+                        </button>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: SemesterCountInput -->
+
+                <!-- @COMPONENT: SemesterInputs -->
+                <div class="hidden" id="semesterInputs">
+                    <h3 class="text-lg font-semibold text-card-foreground mb-4">
+                        <i class="fas fa-list mr-2"></i>
+                        Enter SGPA for Each Semester
+                    </h3>
+                    
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6" id="semestersList">
+                        <!-- Semester inputs will be generated dynamically -->
+                        <div class="bg-muted/10 p-4 rounded-lg border border-border" data-mock="true">
+                            <label class="block text-sm font-medium text-card-foreground mb-2">
+                                <i class="fas fa-bookmark mr-1"></i>
+                                Semester 1
+                            </label>
+                            <input 
+                                type="number" 
+                                min="0" 
+                                max="10" 
+                                step="0.01" 
+                                placeholder="e.g., 8.25"
+                                class="w-full px-3 py-2 border border-input rounded-md input-focus transition-all"
+                                data-mock="true"
+                            />
+                        </div>
+                        <div class="bg-muted/10 p-4 rounded-lg border border-border" data-mock="true">
+                            <label class="block text-sm font-medium text-card-foreground mb-2">
+                                <i class="fas fa-bookmark mr-1"></i>
+                                Semester 2
+                            </label>
+                            <input 
+                                type="number" 
+                                min="0" 
+                                max="10" 
+                                step="0.01" 
+                                placeholder="e.g., 7.90"
+                                class="w-full px-3 py-2 border border-input rounded-md input-focus transition-all"
+                                data-mock="true"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button 
+                            id="calculateCGPA"
+                            class="flex-1 px-6 py-3 bg-primary text-primary-foreground rounded-md font-medium btn-hover transition-all"
+                            data-event="click:calculateCGPA"
+                            data-implementation="Calculate CGPA from semester SGPAs"
+                        >
+                            <i class="fas fa-calculator mr-2"></i>
+                            Calculate CGPA
+                        </button>
+                        <button 
+                            id="addCurrentSemester"
+                            class="px-6 py-3 border border-primary text-primary rounded-md font-medium hover:bg-primary/5 transition-all"
+                            data-event="click:addCurrentSGPA"
+                            data-implementation="Add current calculated SGPA to CGPA calculation"
+                        >
+                            <i class="fas fa-plus mr-2"></i>
+                            Add Current SGPA
+                        </button>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: SemesterInputs -->
+
+                <!-- @COMPONENT: CGPAResult -->
+                <div class="mt-6 bg-primary/5 border border-primary/20 rounded-lg p-6 hidden" id="cgpaResult">
+                    <div class="text-center">
+                        <div class="flex items-center justify-center mb-4">
+                            <div class="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mr-4">
+                                <i class="fas fa-medal text-primary text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold text-card-foreground">Overall CGPA</h3>
+                                <p class="text-muted-foreground">Cumulative Grade Point Average</p>
+                            </div>
+                        </div>
+                        <div class="text-5xl font-bold text-primary mb-4" data-bind="calculatedCGPA" data-mock="true">
+                            8.08
+                        </div>
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <p class="text-2xl font-semibold text-card-foreground" data-bind="totalSemesters" data-mock="true">2</p>
+                                <p class="text-muted-foreground text-sm">Semesters</p>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-semibold text-secondary" data-bind="averageSGPA" data-mock="true">8.08</p>
+                                <p class="text-muted-foreground text-sm">Avg SGPA</p>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-semibold text-accent" data-bind="overallGrade" data-mock="true">A</p>
+                                <p class="text-muted-foreground text-sm">Grade</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: CGPAResult -->
+            </div>
+            <!-- @END_COMPONENT: CGPACalculatorSection -->
+
+            <!-- @COMPONENT: InfoSection -->
+            <div class="mt-8 bg-card rounded-lg card-shadow p-6">
+                <h3 class="text-lg font-semibold text-card-foreground mb-4">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    How It Works
+                </h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-medium text-card-foreground mb-2">SGPA Calculation</h4>
+                        <p class="text-muted-foreground text-sm mb-3">
+                            SGPA = (Σ Credits × Grade Points) ÷ (Σ Credits)
+                        </p>
+                        <div class="bg-muted/10 p-3 rounded text-xs font-mono">
+                            Example: <br/>
+                            Subject 1: 4 credits × 8.0 = 32<br/>
+                            Subject 2: 3 credits × 7.5 = 22.5<br/>
+                            SGPA = (32 + 22.5) ÷ (4 + 3) = 7.79
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-card-foreground mb-2">CGPA Calculation</h4>
+                        <p class="text-muted-foreground text-sm mb-3">
+                            CGPA = (Σ All Semester SGPAs) ÷ (Number of Semesters)
+                        </p>
+                        <div class="bg-muted/10 p-3 rounded text-xs font-mono">
+                            Example: <br/>
+                            Sem 1: 8.25, Sem 2: 7.90<br/>
+                            CGPA = (8.25 + 7.90) ÷ 2 = 8.08
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: InfoSection -->
+        </div>
+    </div>
+
+    <!-- @COMPONENT: Footer -->
+    <footer class="bg-card border-t border-border py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-muted-foreground">
+                <i class="fas fa-heart text-destructive mr-1"></i>
+                Made for students to track their academic progress with ease
+            </p>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: Footer -->
+
+    <script>
+        // TODO: Implement all calculator functionality, form validation, and dynamic UI updates
+        (function() {
+            'use strict';
+            
+            // Demo functionality for visual demonstration
+            // In production, this would contain full SGPA/CGPA calculation logic
+            
+            function showSection(sectionId) {
+                const section = document.getElementById(sectionId);
+                if (section) {
+                    section.classList.remove('hidden');
+                    section.classList.add('slide-up');
+                }
+            }
+            
+            function hideSection(sectionId) {
+                const section = document.getElementById(sectionId);
+                if (section) {
+                    section.classList.add('hidden');
+                }
+            }
+            
+            // Demo event listeners for UI demonstration
+            document.addEventListener('DOMContentLoaded', function() {
+                // Show subjects section when subject count is entered
+                const generateBtn = document.getElementById('generateSubjects');
+                if (generateBtn) {
+                    generateBtn.addEventListener('click', function() {
+                        const subjectCount = document.getElementById('subjectCount').value;
+                        if (subjectCount && parseInt(subjectCount) > 0) {
+                            showSection('subjectsSection');
+                            // TODO: Dynamically generate subject input fields
+                        }
+                    });
+                }
+                
+                // Show SGPA result when calculate button is clicked
+                const calculateBtn = document.getElementById('calculateSGPA');
+                if (calculateBtn) {
+                    calculateBtn.addEventListener('click', function() {
+                        // TODO: Implement SGPA calculation logic
+                        showSection('sgpaResult');
+                        showSection('performanceIndicator');
+                    });
+                }
+                
+                // Show semester inputs when semester count is entered
+                const generateSemBtn = document.getElementById('generateSemesters');
+                if (generateSemBtn) {
+                    generateSemBtn.addEventListener('click', function() {
+                        const semCount = document.getElementById('semesterCount').value;
+                        if (semCount && parseInt(semCount) > 0) {
+                            showSection('semesterInputs');
+                            // TODO: Dynamically generate semester input fields
+                        }
+                    });
+                }
+                
+                // Show CGPA result when calculate button is clicked
+                const calculateCGPABtn = document.getElementById('calculateCGPA');
+                if (calculateCGPABtn) {
+                    calculateCGPABtn.addEventListener('click', function() {
+                        // TODO: Implement CGPA calculation logic
+                        showSection('cgpaResult');
+                    });
+                }
+                
+                // Reset functionality
+                const resetBtn = document.getElementById('resetForm');
+                if (resetBtn) {
+                    resetBtn.addEventListener('click', function() {
+                        // TODO: Implement complete form reset
+                        hideSection('subjectsSection');
+                        hideSection('sgpaResult');
+                        hideSection('performanceIndicator');
+                        document.getElementById('subjectCount').value = '';
+                    });
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
